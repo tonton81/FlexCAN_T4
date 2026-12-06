@@ -31,10 +31,10 @@
 #include "imxrt_flexcan.h"
 #include "Arduino.h"
 
-static void flexcan_isr_can3fd();
+inline void flexcan_isr_can3fd();
 
 FCTPFD_FUNC FCTPFD_OPT::FlexCAN_T4FD() {
-  if ( _bus == CAN3 ) _CAN3 = this;
+  if ( _bus == CAN3 ) _CAN3() = this;
 }
 
 FCTPFD_FUNC void FCTPFD_OPT::setClock(FLEXCAN_CLOCK clock) {
@@ -187,7 +187,8 @@ FCTPFD_FUNC void FCTPFD_OPT::setBaudRate(FLEXCAN_FDRATES input, FLEXCAN_RXTX lis
   FLEXCAN_EnterFreezeMode();
   FLEXCANb_FDCTRL(_bus) = (FLEXCANb_FDCTRL(_bus) & 0xFFFF60FF); /* clear TDC values */
   FLEXCANb_CBT(_bus) &= ~(1UL << 31); /* clear BTE bit to edit CTRL1 register */
-  ( listen_only != LISTEN_ONLY ) ? FLEXCANb_CTRL1(_bus) &= ~FLEXCAN_CTRL_LOM : FLEXCANb_CTRL1(_bus) |= FLEXCAN_CTRL_LOM;
+  if ( listen_only != LISTEN_ONLY ) FLEXCANb_CTRL1(_bus) &= ~FLEXCAN_CTRL_LOM;
+  else FLEXCANb_CTRL1(_bus) |= FLEXCAN_CTRL_LOM;
   if ( input == CAN_1M_2M ) { /* based on 24MHz and 70% sample point */
     setClock(CLK_24MHz);
     FLEXCANb_FDCTRL(_bus) |= (0x801B8300 & 0x9F00);
@@ -278,7 +279,8 @@ FCTPFD_FUNC bool FCTPFD_OPT::setMB(const FLEXCAN_MAILBOX &mb_num, const FLEXCAN_
   FLEXCAN_ExitFreezeMode();
   uint8_t mbsize = 0;
   volatile uint32_t *mbxAddr = &(*(volatile uint32_t*)(mailbox_offset(mb_num , mbsize)));
-  FLEXCAN_get_code(mbxAddr[0]); // Reading Control Status atomically locks mailbox (if it is RX mode).
+  uint32_t cs = mbxAddr[0]; // Reading Control Status atomically locks mailbox (if it is RX mode).
+  (void)cs;
   for ( uint8_t i = 0; i < (mbsize >> 2); i++ ) mbxAddr[2 + i] = 0x0; /* clear mailbox data */
   if ( ide == INACTIVE ) mbxAddr[0] = FLEXCAN_MB_CS_CODE(FLEXCAN_MB_CODE_RX_INACTIVE);
   else if ( mb_rx_tx == RX ) mbxAddr[0] = FLEXCAN_MB_CS_CODE(FLEXCAN_MB_CODE_RX_EMPTY) | ((ide != EXT) ? 0 : FLEXCAN_MB_CS_SRR | FLEXCAN_MB_CS_IDE);
@@ -375,7 +377,8 @@ FCTPFD_FUNC void FCTPFD_OPT::setRX(FLEXCAN_PINS pin) {
 FCTPFD_FUNC void FCTPFD_OPT::enableDMA(bool state) { /* only CAN3 supports this on 1062, untested */
   bool frz_flag_negate = !(FLEXCANb_MCR(_bus) & FLEXCAN_MCR_FRZ_ACK);
   FLEXCAN_EnterFreezeMode();
-  ( !state ) ? FLEXCANb_MCR(_bus) &= ~0x8000 : FLEXCANb_MCR(_bus) |= 0x8000;
+  if ( !state ) FLEXCANb_MCR(_bus) &= ~0x8000;
+  else FLEXCANb_MCR(_bus) |= 0x8000;
   if ( frz_flag_negate ) FLEXCAN_ExitFreezeMode();
 }
 
@@ -395,12 +398,18 @@ FCTPFD_FUNC void FCTPFD_OPT::writeIMASK(uint64_t value) {
 }
 
 FCTPFD_FUNC void FCTPFD_OPT::writeIMASKBit(uint8_t mb_num, bool set) {
-  if ( mb_num < 32 ) (( set ) ? FLEXCANb_IMASK1(_bus) |= (1UL << mb_num) : FLEXCANb_IMASK1(_bus) &= ~(1UL << mb_num));
-  else (( set ) ? FLEXCANb_IMASK2(_bus) |= (1UL << (mb_num - 32)) : FLEXCANb_IMASK2(_bus) &= ~(1UL << (mb_num - 32)));
+  if ( mb_num < 32 ) {
+    if ( set ) FLEXCANb_IMASK1(_bus) |= (1UL << mb_num);
+    else FLEXCANb_IMASK1(_bus) &= ~(1UL << mb_num);
+  }
+  else {
+    if ( set ) FLEXCANb_IMASK2(_bus) |= (1UL << (mb_num - 32));
+    else FLEXCANb_IMASK2(_bus) &= ~(1UL << (mb_num - 32));
+  }
 }
 
-static void flexcan_isr_can3fd() {
-  if ( _CAN3 ) _CAN3->flexcan_interrupt();
+inline void flexcan_isr_can3fd() {
+  if ( _CAN3() ) _CAN3()->flexcan_interrupt();
 }
 
 FCTPFD_FUNC void FCTPFD_OPT::enableMBInterrupts(bool status) {
@@ -571,13 +580,14 @@ FCTPFD_FUNC void FCTPFD_OPT::enableFIFO(bool status) {
   bool frz_flag_negate = !(FLEXCANb_MCR(_bus) & FLEXCAN_MCR_FRZ_ACK);
   FLEXCAN_EnterFreezeMode();
   writeIMASK(0ULL); // disable all FIFO/MB Interrupts
-  FLEXCANb_RXMGMASK(_bus) = FLEXCANb_RXFGMASK(_bus) = 0;
+  FLEXCANb_RXFGMASK(_bus) = 0;
+  FLEXCANb_RXMGMASK(_bus) = 0;
   writeIFLAG(readIFLAG()); // (all bits reset when written back)
   FLEXCANb_MCR(_bus) &= ~0x20008000; /* we disable DMA, Legacy FIFO (we never use this in FD mode!) */
   for (uint8_t i = 0; i < max_mailboxes(); i++ ) FLEXCANb_RXIMR(_bus, i) = 0 | ((FLEXCANb_CTRL2(_bus) & FLEXCAN_CTRL2_EACEN) ? (1UL << 30) : 0); // CLEAR MAILBOX MASKS (RXIMR)
   for (uint8_t i = 0, mbsize = 0; i < max_mailboxes(); i++) { /* clear valid MB codes from memory regions */
     volatile uint32_t *mbxAddr = &(*(volatile uint32_t*)(mailbox_offset(i, mbsize)));
-    mbxAddr[0] = mbxAddr[1] = 0;
+    mbxAddr[1] = 0; mbxAddr[0] = 0;
   }
 
   if ( status ) { /* enable FIFO */

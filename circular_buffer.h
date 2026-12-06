@@ -57,7 +57,7 @@ class Circular_Buffer {
         T read(T *buffer, uint16_t length) { return readBytes(buffer,length); }
         T readBytes(T *buffer, uint16_t length);
         void flush() { clear(); }
-        void clear() { head = tail = _available = 0; }
+        void clear() { head = 0; tail = 0; _available = 0; }
         void print(const char *p);
         void println(const char *p);
         uint16_t size() { return _available; }
@@ -86,7 +86,7 @@ class Circular_Buffer {
         bool replace(T *buffer, uint16_t length, int pos1, int pos2, int pos3, int pos4 = -1, int pos5 = -1);
         bool isEqual(const T *buffer);
         bool find(T *buffer, uint16_t length, int pos1, int pos2, int pos3, int pos4 = -1, int pos5 = -1);
-        bool findRemove(T *buffer, uint16_t length, int pos1, int pos2, int pos3, int pos4 = -1, int pos5 = -1);
+        bool findRemove(T *buffer, uint16_t /*length*/, int pos1, int pos2, int pos3, int pos4 = -1, int pos5 = -1);
 
     protected:
     private:
@@ -119,7 +119,7 @@ bool Circular_Buffer<T,_size,multi>::remove(uint16_t pos) {
       find_area--;
     }
     head = ((head + 1)&(2*_size-1));
-    _available--;
+    _available = _available - 1;
     return 1;
   }
   return 0;
@@ -129,7 +129,7 @@ bool Circular_Buffer<T,_size,multi>::remove(uint16_t pos) {
 
 
 template<typename T, uint16_t _size, uint16_t multi>
-bool Circular_Buffer<T, _size, multi>::findRemove(T *buffer, uint16_t length, int pos1, int pos2, int pos3, int pos4, int pos5) {
+bool Circular_Buffer<T, _size, multi>::findRemove(T *buffer, uint16_t /*length*/, int pos1, int pos2, int pos3, int pos4, int pos5) {
   uint8_t input_count = 3;
   int32_t found = -1;
   if ( pos4 != -1 ) input_count = 4;
@@ -311,7 +311,7 @@ void Circular_Buffer<T,_size,multi>::push_front(const T *buffer, uint16_t length
     _cabuf[(head&(_size-1))][0] = length & 0xFF00;
     _cabuf[(head&(_size-1))][1] = length & 0xFF;
     memmove(_cabuf[((head)&(_size-1))]+2,buffer,length*sizeof(T));
-    if ( _available < _size ) _available++;
+    if ( _available < _size ) _available = _available + 1;
     return;
   }
   for ( uint16_t i = length-1; i > 0; i-- ) push_front(buffer[i]);
@@ -321,7 +321,7 @@ void Circular_Buffer<T,_size,multi>::push_front(const T *buffer, uint16_t length
 template<typename T, uint16_t _size, uint16_t multi>
 T Circular_Buffer<T,_size,multi>::pop_back() {
   if ( _available ) {
-    if ( _available ) _available--;
+    if ( _available ) _available = _available - 1;
     tail = ((tail - 1)&(2*_size-1));
     return _cbuf[((tail - 1)&(_size-1))];
   }
@@ -333,7 +333,7 @@ void Circular_Buffer<T,_size,multi>::push_front(T value) {
   if ( multi ) return;
   head = ((head - 1)&(2*_size-1));
   _cbuf[((head)&(_size-1))] = value;
-  if ( _available < _size ) _available++;
+  if ( _available < _size ) _available = _available + 1;
 }
 
 template<typename T, uint16_t _size, uint16_t multi>
@@ -344,10 +344,11 @@ void Circular_Buffer<T,_size,multi>::write(const T *buffer, uint16_t length) {
     memmove(_cabuf[((tail)&(_size-1))]+2,buffer,length*sizeof(T));
     if ( tail == ((head ^ _size)) ) head = ((head + 1)&(2*_size-1));
     tail = ((tail + 1)&(2*_size-1));
-    if ( _available < _size ) _available++;
+    if ( _available < _size ) _available = _available + 1;
     return;
   }
-  if ( ( _available += length ) >= _size ) _available = _size;
+  _available = _available + length;
+  if ( _available >= _size ) _available = _size;
   if ( length < ( _size - tail ) ) {
     memmove(_cbuf+tail,buffer,length*sizeof(T));
     tail = ((tail + length)&(2*_size-1));
@@ -358,7 +359,7 @@ void Circular_Buffer<T,_size,multi>::write(const T *buffer, uint16_t length) {
 template<typename T, uint16_t _size, uint16_t multi>
 void Circular_Buffer<T,_size,multi>::write(T value) {
   if ( multi ) return;
-  if ( _available < _size ) _available++;
+  if ( _available < _size ) _available = _available + 1;
   _cbuf[((tail)&(_size-1))] = value;
   if ( tail == ((head ^ _size)) ) head = ((head + 1)&(2*_size-1));
   tail = ((tail + 1)&(2*_size-1));
@@ -442,10 +443,10 @@ template<typename T, uint16_t _size, uint16_t multi>
 T Circular_Buffer<T,_size,multi>::read() {
   if ( multi ) {
     head = ((head + 1)&(2*_size-1));
-    if ( _available ) _available--;
+    if ( _available ) _available = _available - 1;
     return 0;
   }
-  if ( _available ) _available--;
+  if ( _available ) _available = _available - 1;
   T value = _cbuf[((head)&(_size-1))];
   head = ((head + 1)&(2*_size-1));
   return value;
@@ -584,7 +585,7 @@ T Circular_Buffer<T,_size,multi>::pop_back(T *buffer, uint16_t length) {
   if ( multi ) {
     memmove(&buffer[0],&_cabuf[((tail-1)&(_size-1))][2],length*sizeof(T));
     tail = (tail - 1)&(2*_size-1);
-    if ( _available ) _available--;
+    if ( _available ) _available = _available - 1;
     return 0;
   }
 }

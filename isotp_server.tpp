@@ -41,7 +41,7 @@ ISOTPSERVER_FUNC ISOTPSERVER_OPT::isotp_server() {
   isotp_server_Base::buffer_hosts++; 
   for ( int i = 3; i > -1; i-- ) {
     if ( ((request >> (i * 8)) & 0xFF) ) break;
-    request_size--;
+    request_size = request_size - 1;
   }
   header[0] = (1U << 4) | len >> 8;
   header[1] = (uint8_t)len;
@@ -75,7 +75,7 @@ ISOTPSERVER_FUNC bool ISOTPSERVER_OPT::send_next_frame() {
   msg.len = 8;
   msg.buf[0] = (2U << 4) | (index_sequence & 0xF);
   memmove(&msg.buf[1], &buffer[index_pos], constrain((len - index_pos), 1, 7));
-  index_sequence++;
+  index_sequence = index_sequence + 1;
   if ((len - index_pos) < 7) for ( int i = (len - index_pos + 1); i < 8; i++ ) msg.buf[i] = 0xA5; 
   if ( _isotp_server_busToWrite ) _isotp_server_busToWrite->write(msg);
   index_pos += 7;

@@ -32,27 +32,27 @@
 #include "Arduino.h"
 
 #if defined(__IMXRT1062__)
-static void flexcan_isr_can3();
-static void flexcan_isr_can2();
-static void flexcan_isr_can1();
+inline void flexcan_isr_can3();
+inline void flexcan_isr_can2();
+inline void flexcan_isr_can1();
 #endif
 #if defined(__MK20DX256__) || defined(__MK64FX512__)
-static void flexcan_isr_can0();
+inline void flexcan_isr_can0();
 #endif
 #if defined(__MK66FX1M0__)
-static void flexcan_isr_can0();
-static void flexcan_isr_can1();
+inline void flexcan_isr_can0();
+inline void flexcan_isr_can1();
 #endif
 
 FCTP_FUNC FCTP_OPT::FlexCAN_T4() {
 #if defined(__IMXRT1062__)
-  if ( _bus == CAN3 ) _CAN3 = this;
-  if ( _bus == CAN2 ) _CAN2 = this;
-  if ( _bus == CAN1 ) _CAN1 = this;
+  if ( _bus == CAN3 ) _CAN3() = this;
+  if ( _bus == CAN2 ) _CAN2() = this;
+  if ( _bus == CAN1 ) _CAN1() = this;
 #endif
 #if defined(__MK20DX256__) || defined(__MK64FX512__) || defined(__MK66FX1M0__)
-  if ( _bus == CAN1 ) _CAN1 = this;
-  if ( _bus == CAN0 ) _CAN0 = this;
+  if ( _bus == CAN1 ) _CAN1() = this;
+  if ( _bus == CAN0 ) _CAN0() = this;
 #endif
 
 #if defined(__MK20DX256__) || defined(__MK64FX512__)
@@ -79,9 +79,9 @@ FCTP_FUNC void FCTP_OPT::setClock(FLEXCAN_CLOCK clock) {
   if ( clock == CLK_60MHz ) CCM_CSCMR2 = (CCM_CSCMR2 & 0xFFFFFC03) | CCM_CSCMR2_CAN_CLK_SEL(0) | CCM_CSCMR2_CAN_CLK_PODF(0);
   if ( clock == CLK_80MHz ) CCM_CSCMR2 = (CCM_CSCMR2 & 0xFFFFFC03) | CCM_CSCMR2_CAN_CLK_SEL(2) | CCM_CSCMR2_CAN_CLK_PODF(0);
 
-  if ( _CAN1 ) _CAN1->setBaudRate(currentBitrate, (( FLEXCANb_CTRL1(_bus) & FLEXCAN_CTRL_LOM ) ? LISTEN_ONLY : TX));
-  if ( _CAN2 ) _CAN2->setBaudRate(currentBitrate, (( FLEXCANb_CTRL1(_bus) & FLEXCAN_CTRL_LOM ) ? LISTEN_ONLY : TX));
-  if ( _CAN3 ) _CAN3->setBaudRate(currentBitrate, (( FLEXCANb_CTRL1(_bus) & FLEXCAN_CTRL_LOM ) ? LISTEN_ONLY : TX));
+  if ( _CAN1() ) _CAN1()->setBaudRate(currentBitrate, (( FLEXCANb_CTRL1(_bus) & FLEXCAN_CTRL_LOM ) ? LISTEN_ONLY : TX));
+  if ( _CAN2() ) _CAN2()->setBaudRate(currentBitrate, (( FLEXCANb_CTRL1(_bus) & FLEXCAN_CTRL_LOM ) ? LISTEN_ONLY : TX));
+  if ( _CAN3() ) _CAN3()->setBaudRate(currentBitrate, (( FLEXCANb_CTRL1(_bus) & FLEXCAN_CTRL_LOM ) ? LISTEN_ONLY : TX));
 }
 
 FCTP_FUNC uint32_t FCTP_OPT::getClock() {
@@ -187,11 +187,12 @@ FCTP_FUNC void FCTP_OPT::enableFIFO(bool status) {
 
   for (uint8_t i = 0; i < FLEXCANb_MAXMB_SIZE(_bus); i++ ) { // clear all mailboxes
     volatile uint32_t *mbxAddr = &(*(volatile uint32_t*)(_bus + 0x80 + (i * 0x10)));
-    mbxAddr[0] = mbxAddr[1] = mbxAddr[2] = mbxAddr[3] = 0; // code, id, word0, word1
+    mbxAddr[3] = 0; mbxAddr[2] = 0; mbxAddr[1] = 0; mbxAddr[0] = 0; // code, id, word0, word1
     FLEXCANb_RXIMR(_bus, i) = 0UL; // CLEAR MAILBOX MASKS (RXIMR)
   }
 
-  FLEXCANb_RXMGMASK(_bus) = FLEXCANb_RXFGMASK(_bus) = 0;
+  FLEXCANb_RXFGMASK(_bus) = 0;
+  FLEXCANb_RXMGMASK(_bus) = 0;
   writeIFLAG(readIFLAG()); // (all bits reset when written back)
 
   if ( status ) {
@@ -242,7 +243,8 @@ FCTP_FUNC void FCTP_OPT::enableMBInterrupt(const FLEXCAN_MAILBOX &mb_num, bool s
 FCTP_FUNC bool FCTP_OPT::setMB(const FLEXCAN_MAILBOX &mb_num, const FLEXCAN_RXTX &mb_rx_tx, const FLEXCAN_IDE &ide) {
   if ( mb_num < mailboxOffset() ) return 0; /* mailbox not available */
   writeIMASKBit(mb_num, 0); /* immediately disable mailbox interrupt */
-  FLEXCAN_get_code(FLEXCANb_MBn_CS(_bus, mb_num)); // Reading Control Status atomically locks mailbox (if it is RX mode).
+  uint32_t cs = FLEXCANb_MBn_CS(_bus, mb_num); // Reading Control Status atomically locks mailbox (if it is RX mode).
+  (void)cs;
   FLEXCANb_MBn_ID(_bus, mb_num) = 0UL;
   FLEXCANb_MBn_WORD0(_bus, mb_num) = 0UL;
   FLEXCANb_MBn_WORD1(_bus, mb_num) = 0UL;
@@ -419,8 +421,14 @@ FCTP_FUNC uint64_t FCTP_OPT::readIMASK() {
 }
 
 FCTP_FUNC void FCTP_OPT::writeIMASKBit(uint8_t mb_num, bool set) {
-  if ( mb_num < 32 ) (( set ) ? FLEXCANb_IMASK1(_bus) |= (1UL << mb_num) : FLEXCANb_IMASK1(_bus) &= ~(1UL << mb_num));
-  else (( set ) ? FLEXCANb_IMASK2(_bus) |= (1UL << (mb_num - 32)) : FLEXCANb_IMASK2(_bus) &= ~(1UL << (mb_num - 32)));
+  if ( mb_num < 32 ) {
+    if ( set ) FLEXCANb_IMASK1(_bus) |= (1UL << mb_num);
+    else FLEXCANb_IMASK1(_bus) &= ~(1UL << mb_num);
+  }
+  else {
+    if ( set ) FLEXCANb_IMASK2(_bus) |= (1UL << (mb_num - 32));
+    else FLEXCANb_IMASK2(_bus) &= ~(1UL << (mb_num - 32));
+  }
 }
 
 FCTP_FUNC void FCTP_OPT::writeTxMailbox(uint8_t mb_num, const CAN_message_t &msg) {
@@ -537,7 +545,8 @@ FCTP_FUNC void FCTP_OPT::setBaudRate(uint32_t baud, FLEXCAN_RXTX listen_only) {
   }, propSeg = bitTimingTable[result][0], pSeg1 = bitTimingTable[result][1], pSeg2 = bitTimingTable[result][2];
   FLEXCANb_CTRL1(_bus) = (FLEXCAN_CTRL_PROPSEG(propSeg) | FLEXCAN_CTRL_RJW(1) | FLEXCAN_CTRL_PSEG1(pSeg1) |
                     FLEXCAN_CTRL_PSEG2(pSeg2) | FLEXCAN_CTRL_ERR_MSK | FLEXCAN_CTRL_PRESDIV(divisor));
-  ( listen_only != LISTEN_ONLY ) ? FLEXCANb_CTRL1(_bus) &= ~FLEXCAN_CTRL_LOM : FLEXCANb_CTRL1(_bus) |= FLEXCAN_CTRL_LOM; /* listen-only mode */
+  if ( listen_only != LISTEN_ONLY ) FLEXCANb_CTRL1(_bus) &= ~FLEXCAN_CTRL_LOM;
+  else FLEXCANb_CTRL1(_bus) |= FLEXCAN_CTRL_LOM; /* listen-only mode */
   if ( frz_flag_negate ) FLEXCAN_ExitFreezeMode();
 }
 
@@ -1116,29 +1125,29 @@ FCTP_FUNC uint64_t FCTP_OPT::events() {
 }
 
 #if defined(__IMXRT1062__)
-static void flexcan_isr_can1() {
-  if ( _CAN1 ) _CAN1->flexcan_interrupt();
+inline void flexcan_isr_can1() {
+  if ( _CAN1() ) _CAN1()->flexcan_interrupt();
 }
 
-static void flexcan_isr_can2() {
-  if ( _CAN2 ) _CAN2->flexcan_interrupt();
+inline void flexcan_isr_can2() {
+  if ( _CAN2() ) _CAN2()->flexcan_interrupt();
 }
 
-static void flexcan_isr_can3() {
-  if ( _CAN3 ) _CAN3->flexcan_interrupt();
+inline void flexcan_isr_can3() {
+  if ( _CAN3() ) _CAN3()->flexcan_interrupt();
 }
 #endif
 #if defined(__MK20DX256__) || defined(__MK64FX512__)
-static void flexcan_isr_can0() {
-  if ( _CAN0 ) _CAN0->flexcan_interrupt();
+inline void flexcan_isr_can0() {
+  if ( _CAN0() ) _CAN0()->flexcan_interrupt();
 }
 #endif
 #if defined(__MK66FX1M0__)
-static void flexcan_isr_can0() {
-  if ( _CAN0 ) _CAN0->flexcan_interrupt();
+inline void flexcan_isr_can0() {
+  if ( _CAN0() ) _CAN0()->flexcan_interrupt();
 }
-static void flexcan_isr_can1() {
-  if ( _CAN1 ) _CAN1->flexcan_interrupt();
+inline void flexcan_isr_can1() {
+  if ( _CAN1() ) _CAN1()->flexcan_interrupt();
 }
 #endif
 
@@ -1370,7 +1379,8 @@ FCTP_FUNC void FCTP_OPT::printErrors(const CAN_error_t &error) {
 FCTP_FUNC void FCTP_OPT::enableDMA(bool state) { /* only CAN3 supports this on 1062, untested */
   bool frz_flag_negate = !(FLEXCANb_MCR(_bus) & FLEXCAN_MCR_FRZ_ACK);
   FLEXCAN_EnterFreezeMode();
-  ( !state ) ? FLEXCANb_MCR(_bus) &= ~0x8000 : FLEXCANb_MCR(_bus) |= 0x8000;
+  if ( !state ) FLEXCANb_MCR(_bus) &= ~0x8000;
+  else FLEXCANb_MCR(_bus) |= 0x8000;
   if ( frz_flag_negate ) FLEXCAN_ExitFreezeMode();
 }
 
@@ -1502,7 +1512,7 @@ FCTP_FUNC void FCTP_OPT::enhanceFilter(FLEXCAN_MAILBOX mb_num) {
   else mb_filter_table[mb_num][0] |= (1UL << 28); /* enable mb enhancement */
 }
 
-FCTP_FUNC volatile bool FCTP_OPT::fifo_filter_match(uint32_t id) {
+FCTP_FUNC bool FCTP_OPT::fifo_filter_match(uint32_t id) {
   if ( !(fifo_filter_table[0][0] & 0x10000000) ) return 1;
   uint8_t max_fifo_filters = (((FLEXCANb_CTRL2(_bus) >> FLEXCAN_CTRL2_RFFN_BIT_NO) & 0xF) + 1) * 8; // 8->128
   for (uint8_t mb_num = 0; mb_num < max_fifo_filters; mb_num++) { /* check fifo filters */
@@ -1521,7 +1531,7 @@ FCTP_FUNC volatile bool FCTP_OPT::fifo_filter_match(uint32_t id) {
   return 0;
 }
 
-FCTP_FUNC volatile bool FCTP_OPT::filter_match(FLEXCAN_MAILBOX mb_num, uint32_t id) {
+FCTP_FUNC bool FCTP_OPT::filter_match(FLEXCAN_MAILBOX mb_num, uint32_t id) {
   if ( !(mb_filter_table[mb_num][0] & 0x10000000) ) return 1;
   if ( (mb_filter_table[mb_num][0] >> 29) == FLEXCAN_MULTI ) {
     for ( uint8_t i = 0; i < ((mb_filter_table[mb_num][0] & 0x380) >> 7); i++) if ( id == mb_filter_table[mb_num][i+1] ) return 1;
@@ -1700,7 +1710,7 @@ FCTP_FUNC void FCTP_OPT::filter_store(FLEXCAN_FILTER_TABLE type, FLEXCAN_MAILBOX
   mb_filter_table[mb_num][5] = id5; // id5
 }
 
-FCTP_FUNC volatile void FCTP_OPT::frame_distribution(CAN_message_t &msg) {
+FCTP_FUNC void FCTP_OPT::frame_distribution(CAN_message_t &msg) {
   if ( !distribution ) return; /* distribution not enabled */
   CAN_message_t frame = msg;
 
@@ -1780,20 +1790,20 @@ FCTP_FUNC void FCTP_OPT::enableLoopBack(bool yes) {
   FLEXCAN_ExitFreezeMode();	
 }
 
-FCTP_FUNC bool FCTP_OPT::attachObj (CANListener *listener) {
+FCTP_FUNC bool FCTP_OPT::attachObj (CANListener *obj) {
   for (uint8_t i = 0; i < SIZE_LISTENERS; i++) {
     if (this->listener[i] == nullptr) {
-      this->listener[i] = listener;
-      listener->callbacksActive = 0;
+      this->listener[i] = obj;
+      obj->callbacksActive = 0;
       return true;
     }
   }
   return false;
 }
 
-FCTP_FUNC bool FCTP_OPT::detachObj (CANListener *listener) {
+FCTP_FUNC bool FCTP_OPT::detachObj (CANListener *obj) {
   for (uint8_t i = 0; i < SIZE_LISTENERS; i++) {
-    if (this->listener[i] == listener) {
+    if (this->listener[i] == obj) {
       this->listener[i] = nullptr;
       return true;
     }

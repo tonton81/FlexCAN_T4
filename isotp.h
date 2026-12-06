@@ -96,13 +96,13 @@ ISOTP_CLASS class isotp : public isotp_Base {
     void setWriteBus(FlexCAN_T4_Base* _busWritePtr) { 
       _isotp_busToWrite = _busWritePtr; 
       #if defined(__IMXRT1062__)
-        if ( _isotp_busToWrite == _CAN1 ) readBus = 1;    
-        if ( _isotp_busToWrite == _CAN2 ) readBus = 2;
-        if ( _isotp_busToWrite == _CAN3 ) readBus = 3;
+        if ( _isotp_busToWrite == _CAN1() ) readBus = 1;    
+        if ( _isotp_busToWrite == _CAN2() ) readBus = 2;
+        if ( _isotp_busToWrite == _CAN3() ) readBus = 3;
       #endif
       #if defined(__MK20DX256__) || defined(__MK64FX512__) || defined(__MK66FX1M0__)
-        if ( _isotp_busToWrite == _CAN0 ) readBus = 0;    
-        if ( _isotp_busToWrite == _CAN1 ) readBus = 1;
+        if ( _isotp_busToWrite == _CAN0() ) readBus = 0;    
+        if ( _isotp_busToWrite == _CAN1() ) readBus = 1;
       #endif
     }
 #elif defined(ARDUINO_ARCH_ESP32) //ESP32
