@@ -51,7 +51,7 @@ FCTPFD_FUNC void FCTPFD_OPT::setClock(FLEXCAN_CLOCK clock) {
 
 FCTPFD_FUNC uint32_t FCTPFD_OPT::getClock() {
   const uint8_t clocksrc[4] = {60, 24, 80, 0};
-  return clocksrc[(CCM_CSCMR2 & 0x300) >> 8];
+  return clocksrc[(CCM_CSCMR2 & 0x300) >> 8] / (((CCM_CSCMR2 & 0xFC) >> 2) + 1); /* source clock divided by CAN_CLK_PODF + 1 */
 }
 
 FCTPFD_FUNC void FCTPFD_OPT::begin() {
