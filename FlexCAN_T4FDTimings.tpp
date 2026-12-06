@@ -83,22 +83,22 @@ FCTPFD_FUNC bool FCTPFD_OPT::setBaudRate(CANFD_timings_t config, uint8_t nominal
                 if ( advanced ) Serial.printf("%8s%s%.2f%s", "", "d) Pseg2: ", results[result - 1][2] * results[result - 1][6], "ns\n");
 
                 uint32_t scale = (uint32_t)ceil(results[result - 1][2]);
-                char _sync[(scale*124/1000) + 1] = "";
+                char _sync[(scale*124/1000) + 1];
                 for ( uint32_t i = 0; i < (scale*149/1200) + 1; i++ ) _sync[i] = 'a';
                 _sync[(scale*124/1000)] = '\0';
 
                 scale = (uint32_t)ceil(results[result - 1][2] * results[result - 1][4]);
-                char _prop[(scale*124/1000) + 1] = "";
+                char _prop[(scale*124/1000) + 1];
                 for ( uint32_t i = 0; i < (scale*149/1200) + 1; i++ ) _prop[i] = 'b';
                 _prop[(scale*124/1000)] = '\0';
 
                 scale = (uint32_t)ceil(results[result - 1][2] * results[result - 1][5]);
-                char _pseg1[(scale*124/1000) + 1] = "";
+                char _pseg1[(scale*124/1000) + 1];
                 for ( uint32_t i = 0; i < (scale*149/1200) + 1; i++ ) _pseg1[i] = 'c';
                 _pseg1[(scale*124/1000)] = '\0';
 
                 scale = (uint32_t)ceil(results[result - 1][2] * results[result - 1][6]);
-                char _pseg2[(scale*124/1000) + 1] = "";
+                char _pseg2[(scale*124/1000) + 1];
                 for ( uint32_t i = 0; i < (scale*149/1200) + 1; i++ ) _pseg2[i] = 'd';
                 _pseg2[(scale*124/1000)] = '\0';
 
@@ -152,22 +152,22 @@ FCTPFD_FUNC bool FCTPFD_OPT::setBaudRate(CANFD_timings_t config, uint8_t nominal
                   if ( advanced ) Serial.printf("%8s%s%.2f%s", "", "d) Pseg2: ", results[result - 1][2] * results[result - 1][6], "ns\n");
 
                   uint32_t scale = (uint32_t)ceil(results[result - 1][2]);
-                  char _sync[(scale*124/1000) + 1] = "";
+                  char _sync[(scale*124/1000) + 1];
                   for ( uint32_t i = 0; i < (scale*149/1200) + 1; i++ ) _sync[i] = 'a';
                   _sync[(scale*124/1000)] = '\0';
 
                   scale = (uint32_t)ceil(results[result - 1][2] * results[result - 1][4]);
-                  char _prop[(scale*124/1000) + 1] = "";
+                  char _prop[(scale*124/1000) + 1];
                   for ( uint32_t i = 0; i < (scale*149/1200) + 1; i++ ) _prop[i] = 'b';
                   _prop[(scale*124/1000)] = '\0';
 
                   scale = (uint32_t)ceil(results[result - 1][2] * results[result - 1][5]);
-                  char _pseg1[(scale*124/1000) + 1] = "";
+                  char _pseg1[(scale*124/1000) + 1];
                   for ( uint32_t i = 0; i < (scale*149/1200) + 1; i++ ) _pseg1[i] = 'c';
                   _pseg1[(scale*124/1000)] = '\0';
 
                   scale = (uint32_t)ceil(results[result - 1][2] * results[result - 1][6]);
-                  char _pseg2[(scale*124/1000) + 1] = "";
+                  char _pseg2[(scale*124/1000) + 1];
                   for ( uint32_t i = 0; i < (scale*149/1200) + 1; i++ ) _pseg2[i] = 'd';
                   _pseg2[(scale*124/1000)] = '\0';
 
@@ -223,22 +223,22 @@ FCTPFD_FUNC bool FCTPFD_OPT::setBaudRate(CANFD_timings_t config, uint8_t nominal
                   if ( advanced ) Serial.printf("%8s%s%.2f%s", "", "d) Pseg2: ", results[result - 1][2] * results[result - 1][6], "ns\n");
 
                   uint32_t scale = (uint32_t)ceil(results[result - 1][2]);
-                  char _sync[(scale*124/1000) + 1] = "";
+                  char _sync[(scale*124/1000) + 1];
                   for ( uint32_t i = 0; i < (scale*149/1200) + 1; i++ ) _sync[i] = 'a';
                   _sync[(scale*124/1000)] = '\0';
 
                   scale = (uint32_t)ceil(results[result - 1][2] * results[result - 1][4]);
-                  char _prop[(scale*124/1000) + 1] = "";
+                  char _prop[(scale*124/1000) + 1];
                   for ( uint32_t i = 0; i < (scale*149/1200) + 1; i++ ) _prop[i] = 'b';
                   _prop[(scale*124/1000)] = '\0';
 
                   scale = (uint32_t)ceil(results[result - 1][2] * results[result - 1][5]);
-                  char _pseg1[(scale*124/1000) + 1] = "";
+                  char _pseg1[(scale*124/1000) + 1];
                   for ( uint32_t i = 0; i < (scale*149/1200) + 1; i++ ) _pseg1[i] = 'c';
                   _pseg1[(scale*124/1000)] = '\0';
 
                   scale = (uint32_t)ceil(results[result - 1][2] * results[result - 1][6]);
-                  char _pseg2[(scale*124/1000) + 1] = "";
+                  char _pseg2[(scale*124/1000) + 1];
                   for ( uint32_t i = 0; i < (scale*149/1200) + 1; i++ ) _pseg2[i] = 'd';
                   _pseg2[(scale*124/1000)] = '\0';
 
@@ -377,22 +377,22 @@ FCTPFD_FUNC uint32_t FCTPFD_OPT::setBaudRateFD(CANFD_timings_t config, uint32_t 
               if ( advanced ) Serial.printf("%8s%s%.2f%s", "", "d) Pseg2: ", results[result - 1][2] * results[result - 1][6], "ns\n");
 
               uint32_t scale = (uint32_t)ceil(results[result - 1][2]);
-              char _sync[(scale*124/1000) + 1] = "";
+              char _sync[(scale*124/1000) + 1];
               for ( uint32_t i = 0; i < (scale*149/1200) + 1; i++ ) _sync[i] = 'a';
               _sync[(scale*124/1000)] = '\0';
 
               scale = (uint32_t)ceil(results[result - 1][2] * results[result - 1][4]);
-              char _prop[(scale*124/1000) + 1] = "";
+              char _prop[(scale*124/1000) + 1];
               for ( uint32_t i = 0; i < (scale*149/1200) + 1; i++ ) _prop[i] = 'b';
               _prop[(scale*124/1000)] = '\0';
 
               scale = (uint32_t)ceil(results[result - 1][2] * results[result - 1][5]);
-              char _pseg1[(scale*124/1000) + 1] = "";
+              char _pseg1[(scale*124/1000) + 1];
               for ( uint32_t i = 0; i < (scale*149/1200) + 1; i++ ) _pseg1[i] = 'c';
               _pseg1[(scale*124/1000)] = '\0';
 
               scale = (uint32_t)ceil(results[result - 1][2] * results[result - 1][6]);
-              char _pseg2[(scale*124/1000) + 1] = "";
+              char _pseg2[(scale*124/1000) + 1];
               for ( uint32_t i = 0; i < (scale*149/1200) + 1; i++ ) _pseg2[i] = 'd';
               _pseg2[(scale*124/1000)] = '\0';
 
@@ -446,22 +446,22 @@ FCTPFD_FUNC uint32_t FCTPFD_OPT::setBaudRateFD(CANFD_timings_t config, uint32_t 
                 if ( advanced ) Serial.printf("%8s%s%.2f%s", "", "d) Pseg2: ", results[result - 1][2] * results[result - 1][6], "ns\n");
 
                 uint32_t scale = (uint32_t)ceil(results[result - 1][2]);
-                char _sync[(scale*124/1000) + 1] = "";
+                char _sync[(scale*124/1000) + 1];
                 for ( uint32_t i = 0; i < (scale*149/1200) + 1; i++ ) _sync[i] = 'a';
                 _sync[(scale*124/1000)] = '\0';
 
                 scale = (uint32_t)ceil(results[result - 1][2] * results[result - 1][4]);
-                char _prop[(scale*124/1000) + 1] = "";
+                char _prop[(scale*124/1000) + 1];
                 for ( uint32_t i = 0; i < (scale*149/1200) + 1; i++ ) _prop[i] = 'b';
                 _prop[(scale*124/1000)] = '\0';
 
                 scale = (uint32_t)ceil(results[result - 1][2] * results[result - 1][5]);
-                char _pseg1[(scale*124/1000) + 1] = "";
+                char _pseg1[(scale*124/1000) + 1];
                 for ( uint32_t i = 0; i < (scale*149/1200) + 1; i++ ) _pseg1[i] = 'c';
                 _pseg1[(scale*124/1000)] = '\0';
 
                 scale = (uint32_t)ceil(results[result - 1][2] * results[result - 1][6]);
-                char _pseg2[(scale*124/1000) + 1] = "";
+                char _pseg2[(scale*124/1000) + 1];
                 for ( uint32_t i = 0; i < (scale*149/1200) + 1; i++ ) _pseg2[i] = 'd';
                 _pseg2[(scale*124/1000)] = '\0';
 
@@ -516,22 +516,22 @@ FCTPFD_FUNC uint32_t FCTPFD_OPT::setBaudRateFD(CANFD_timings_t config, uint32_t 
                 if ( advanced ) Serial.printf("%8s%s%.2f%s", "", "d) Pseg2: ", results[result - 1][2] * results[result - 1][6], "ns\n");
 
                 uint32_t scale = (uint32_t)ceil(results[result - 1][2]);
-                char _sync[(scale*124/1000) + 1] = "";
+                char _sync[(scale*124/1000) + 1];
                 for ( uint32_t i = 0; i < (scale*149/1200) + 1; i++ ) _sync[i] = 'a';
                 _sync[(scale*124/1000)] = '\0';
 
                 scale = (uint32_t)ceil(results[result - 1][2] * results[result - 1][4]);
-                char _prop[(scale*124/1000) + 1] = "";
+                char _prop[(scale*124/1000) + 1];
                 for ( uint32_t i = 0; i < (scale*149/1200) + 1; i++ ) _prop[i] = 'b';
                 _prop[(scale*124/1000)] = '\0';
 
                 scale = (uint32_t)ceil(results[result - 1][2] * results[result - 1][5]);
-                char _pseg1[(scale*124/1000) + 1] = "";
+                char _pseg1[(scale*124/1000) + 1];
                 for ( uint32_t i = 0; i < (scale*149/1200) + 1; i++ ) _pseg1[i] = 'c';
                 _pseg1[(scale*124/1000)] = '\0';
 
                 scale = (uint32_t)ceil(results[result - 1][2] * results[result - 1][6]);
-                char _pseg2[(scale*124/1000) + 1] = "";
+                char _pseg2[(scale*124/1000) + 1];
                 for ( uint32_t i = 0; i < (scale*149/1200) + 1; i++ ) _pseg2[i] = 'd';
                 _pseg2[(scale*124/1000)] = '\0';
 
