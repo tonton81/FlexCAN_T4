@@ -1034,6 +1034,12 @@ FCTP_FUNC int FCTP_OPT::write(FLEXCAN_MAILBOX mb_num, const CAN_message_t &msg) 
 }
 
 FCTP_FUNC int FCTP_OPT::write(const CAN_message_t &msg) {
+  /* the interrupt also refills free TX mailboxes from txBuffer */
+  struct irq_guard {
+    uint32_t irq;
+    ~irq_guard() { NVIC_ENABLE_IRQ(irq); }
+  } guard { nvicIrq };
+  NVIC_DISABLE_IRQ(nvicIrq);
   if ( msg.seq ) {
     int first_tx_mb = getFirstTxBox();
     if ( FLEXCAN_get_code(FLEXCANb_MBn_CS(_bus, first_tx_mb)) == FLEXCAN_MB_CODE_TX_INACTIVE ) {
