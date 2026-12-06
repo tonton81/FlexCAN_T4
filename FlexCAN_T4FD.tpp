@@ -510,13 +510,19 @@ FCTPFD_FUNC int FCTPFD_OPT::write(const CANFD_message_t &msg) {
 
 FCTPFD_FUNC uint64_t FCTPFD_OPT::events() {
   if ( !isEventsUsed ) isEventsUsed = 1;
+  CANFD_message_t rx_frame;
+  bool received = false;
+  NVIC_DISABLE_IRQ(nvicIrq); /* the interrupt pushes into rxBuffer concurrently */
   if ( rxBuffer.size() ) {
-    CANFD_message_t frame;
     uint8_t buf[sizeof(CANFD_message_t)];
     rxBuffer.pop_front(buf, sizeof(CANFD_message_t));
-    memmove(&frame, buf, sizeof(frame));
-    if ( _mbHandlers[frame.mb] ) _mbHandlers[frame.mb](frame);
-    if ( _mainHandler ) _mainHandler(frame);
+    memmove(&rx_frame, buf, sizeof(rx_frame));
+    received = true;
+  }
+  NVIC_ENABLE_IRQ(nvicIrq);
+  if ( received ) {
+    if ( _mbHandlers[rx_frame.mb] ) _mbHandlers[rx_frame.mb](rx_frame);
+    if ( _mainHandler ) _mainHandler(rx_frame);
   }
   if ( txBuffer.size() ) {
     CANFD_message_t frame;

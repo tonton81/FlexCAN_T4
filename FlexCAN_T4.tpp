@@ -1083,13 +1083,17 @@ FCTP_FUNC void FCTP_OPT::onTransmit(_MB_ptr handler) {
 
 FCTP_FUNC uint64_t FCTP_OPT::events() {
   if ( !isEventsUsed ) isEventsUsed = 1;
+  CAN_message_t rx_frame;
+  bool received = false;
+  NVIC_DISABLE_IRQ(nvicIrq); /* the interrupt pushes into rxBuffer concurrently */
   if ( rxBuffer.size() ) {
-    CAN_message_t frame;
     uint8_t buf[sizeof(CAN_message_t)];
     rxBuffer.pop_front(buf, sizeof(CAN_message_t));
-    memmove(&frame, buf, sizeof(frame));
-    mbCallbacks((FLEXCAN_MAILBOX)frame.mb, frame);
+    memmove(&rx_frame, buf, sizeof(rx_frame));
+    received = true;
   }
+  NVIC_ENABLE_IRQ(nvicIrq);
+  if ( received ) mbCallbacks((FLEXCAN_MAILBOX)rx_frame.mb, rx_frame);
   NVIC_DISABLE_IRQ(nvicIrq);
   if ( txBuffer.size() ) {
     CAN_message_t frame;
