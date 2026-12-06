@@ -32,27 +32,27 @@
 #include "Arduino.h"
 
 #if defined(__IMXRT1062__)
-static void flexcan_isr_can3();
-static void flexcan_isr_can2();
-static void flexcan_isr_can1();
+inline void flexcan_isr_can3();
+inline void flexcan_isr_can2();
+inline void flexcan_isr_can1();
 #endif
 #if defined(__MK20DX256__) || defined(__MK64FX512__)
-static void flexcan_isr_can0();
+inline void flexcan_isr_can0();
 #endif
 #if defined(__MK66FX1M0__)
-static void flexcan_isr_can0();
-static void flexcan_isr_can1();
+inline void flexcan_isr_can0();
+inline void flexcan_isr_can1();
 #endif
 
 FCTP_FUNC FCTP_OPT::FlexCAN_T4() {
 #if defined(__IMXRT1062__)
-  if ( _bus == CAN3 ) _CAN3 = this;
-  if ( _bus == CAN2 ) _CAN2 = this;
-  if ( _bus == CAN1 ) _CAN1 = this;
+  if ( _bus == CAN3 ) _CAN3() = this;
+  if ( _bus == CAN2 ) _CAN2() = this;
+  if ( _bus == CAN1 ) _CAN1() = this;
 #endif
 #if defined(__MK20DX256__) || defined(__MK64FX512__) || defined(__MK66FX1M0__)
-  if ( _bus == CAN1 ) _CAN1 = this;
-  if ( _bus == CAN0 ) _CAN0 = this;
+  if ( _bus == CAN1 ) _CAN1() = this;
+  if ( _bus == CAN0 ) _CAN0() = this;
 #endif
 
 #if defined(__MK20DX256__) || defined(__MK64FX512__)
@@ -79,9 +79,9 @@ FCTP_FUNC void FCTP_OPT::setClock(FLEXCAN_CLOCK clock) {
   if ( clock == CLK_60MHz ) CCM_CSCMR2 = (CCM_CSCMR2 & 0xFFFFFC03) | CCM_CSCMR2_CAN_CLK_SEL(0) | CCM_CSCMR2_CAN_CLK_PODF(0);
   if ( clock == CLK_80MHz ) CCM_CSCMR2 = (CCM_CSCMR2 & 0xFFFFFC03) | CCM_CSCMR2_CAN_CLK_SEL(2) | CCM_CSCMR2_CAN_CLK_PODF(0);
 
-  if ( _CAN1 ) _CAN1->setBaudRate(currentBitrate, (( FLEXCANb_CTRL1(_bus) & FLEXCAN_CTRL_LOM ) ? LISTEN_ONLY : TX));
-  if ( _CAN2 ) _CAN2->setBaudRate(currentBitrate, (( FLEXCANb_CTRL1(_bus) & FLEXCAN_CTRL_LOM ) ? LISTEN_ONLY : TX));
-  if ( _CAN3 ) _CAN3->setBaudRate(currentBitrate, (( FLEXCANb_CTRL1(_bus) & FLEXCAN_CTRL_LOM ) ? LISTEN_ONLY : TX));
+  if ( _CAN1() ) _CAN1()->setBaudRate(currentBitrate, (( FLEXCANb_CTRL1(_bus) & FLEXCAN_CTRL_LOM ) ? LISTEN_ONLY : TX));
+  if ( _CAN2() ) _CAN2()->setBaudRate(currentBitrate, (( FLEXCANb_CTRL1(_bus) & FLEXCAN_CTRL_LOM ) ? LISTEN_ONLY : TX));
+  if ( _CAN3() ) _CAN3()->setBaudRate(currentBitrate, (( FLEXCANb_CTRL1(_bus) & FLEXCAN_CTRL_LOM ) ? LISTEN_ONLY : TX));
 }
 
 FCTP_FUNC uint32_t FCTP_OPT::getClock() {
@@ -1125,29 +1125,29 @@ FCTP_FUNC uint64_t FCTP_OPT::events() {
 }
 
 #if defined(__IMXRT1062__)
-static void flexcan_isr_can1() {
-  if ( _CAN1 ) _CAN1->flexcan_interrupt();
+inline void flexcan_isr_can1() {
+  if ( _CAN1() ) _CAN1()->flexcan_interrupt();
 }
 
-static void flexcan_isr_can2() {
-  if ( _CAN2 ) _CAN2->flexcan_interrupt();
+inline void flexcan_isr_can2() {
+  if ( _CAN2() ) _CAN2()->flexcan_interrupt();
 }
 
-static void flexcan_isr_can3() {
-  if ( _CAN3 ) _CAN3->flexcan_interrupt();
+inline void flexcan_isr_can3() {
+  if ( _CAN3() ) _CAN3()->flexcan_interrupt();
 }
 #endif
 #if defined(__MK20DX256__) || defined(__MK64FX512__)
-static void flexcan_isr_can0() {
-  if ( _CAN0 ) _CAN0->flexcan_interrupt();
+inline void flexcan_isr_can0() {
+  if ( _CAN0() ) _CAN0()->flexcan_interrupt();
 }
 #endif
 #if defined(__MK66FX1M0__)
-static void flexcan_isr_can0() {
-  if ( _CAN0 ) _CAN0->flexcan_interrupt();
+inline void flexcan_isr_can0() {
+  if ( _CAN0() ) _CAN0()->flexcan_interrupt();
 }
-static void flexcan_isr_can1() {
-  if ( _CAN1 ) _CAN1->flexcan_interrupt();
+inline void flexcan_isr_can1() {
+  if ( _CAN1() ) _CAN1()->flexcan_interrupt();
 }
 #endif
 

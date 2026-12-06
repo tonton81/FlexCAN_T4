@@ -31,10 +31,10 @@
 #include "imxrt_flexcan.h"
 #include "Arduino.h"
 
-static void flexcan_isr_can3fd();
+inline void flexcan_isr_can3fd();
 
 FCTPFD_FUNC FCTPFD_OPT::FlexCAN_T4FD() {
-  if ( _bus == CAN3 ) _CAN3 = this;
+  if ( _bus == CAN3 ) _CAN3() = this;
 }
 
 FCTPFD_FUNC void FCTPFD_OPT::setClock(FLEXCAN_CLOCK clock) {
@@ -408,8 +408,8 @@ FCTPFD_FUNC void FCTPFD_OPT::writeIMASKBit(uint8_t mb_num, bool set) {
   }
 }
 
-static void flexcan_isr_can3fd() {
-  if ( _CAN3 ) _CAN3->flexcan_interrupt();
+inline void flexcan_isr_can3fd() {
+  if ( _CAN3() ) _CAN3()->flexcan_interrupt();
 }
 
 FCTPFD_FUNC void FCTPFD_OPT::enableMBInterrupts(bool status) {

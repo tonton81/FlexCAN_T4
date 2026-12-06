@@ -331,14 +331,15 @@ class FlexCAN_T4_Base {
     virtual uint8_t getFirstTxBoxSize() = 0;
 };
 
+/* Bus object pointers used by the ISRs. A function-local static in an inline function is one object shared by all translation units, whereas namespace-scope statics gave every translation unit its own copy. Constant-initialized, so no guard variable is involved (safe in ISRs). */
 #if defined(__IMXRT1062__)
-static FlexCAN_T4_Base* _CAN1 = nullptr;
-static FlexCAN_T4_Base* _CAN2 = nullptr;
-static FlexCAN_T4_Base* _CAN3 = nullptr;
+inline FlexCAN_T4_Base*& _CAN1() { static FlexCAN_T4_Base* bus = nullptr; return bus; }
+inline FlexCAN_T4_Base*& _CAN2() { static FlexCAN_T4_Base* bus = nullptr; return bus; }
+inline FlexCAN_T4_Base*& _CAN3() { static FlexCAN_T4_Base* bus = nullptr; return bus; }
 #endif
 #if defined(__MK20DX256__) || defined(__MK64FX512__) || defined(__MK66FX1M0__)
-static FlexCAN_T4_Base* _CAN0 = nullptr;
-static FlexCAN_T4_Base* _CAN1 = nullptr;
+inline FlexCAN_T4_Base*& _CAN0() { static FlexCAN_T4_Base* bus = nullptr; return bus; }
+inline FlexCAN_T4_Base*& _CAN1() { static FlexCAN_T4_Base* bus = nullptr; return bus; }
 #endif
 
 extern void ext_outputFD1(const CANFD_message_t &msg); // Interrupt data output, not filtered, for external libraries
