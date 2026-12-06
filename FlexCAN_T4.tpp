@@ -1034,6 +1034,12 @@ FCTP_FUNC int FCTP_OPT::write(FLEXCAN_MAILBOX mb_num, const CAN_message_t &msg) 
 }
 
 FCTP_FUNC int FCTP_OPT::write(const CAN_message_t &msg) {
+  /* the interrupt also refills free TX mailboxes from txBuffer */
+  struct irq_guard {
+    uint32_t irq;
+    ~irq_guard() { NVIC_ENABLE_IRQ(irq); }
+  } guard { nvicIrq };
+  NVIC_DISABLE_IRQ(nvicIrq);
   if ( msg.seq ) {
     int first_tx_mb = getFirstTxBox();
     if ( FLEXCAN_get_code(FLEXCANb_MBn_CS(_bus, first_tx_mb)) == FLEXCAN_MB_CODE_TX_INACTIVE ) {
@@ -1083,13 +1089,17 @@ FCTP_FUNC void FCTP_OPT::onTransmit(_MB_ptr handler) {
 
 FCTP_FUNC uint64_t FCTP_OPT::events() {
   if ( !isEventsUsed ) isEventsUsed = 1;
+  CAN_message_t rx_frame;
+  bool received = false;
+  NVIC_DISABLE_IRQ(nvicIrq); /* the interrupt pushes into rxBuffer concurrently */
   if ( rxBuffer.size() ) {
-    CAN_message_t frame;
     uint8_t buf[sizeof(CAN_message_t)];
     rxBuffer.pop_front(buf, sizeof(CAN_message_t));
-    memmove(&frame, buf, sizeof(frame));
-    mbCallbacks((FLEXCAN_MAILBOX)frame.mb, frame);
+    memmove(&rx_frame, buf, sizeof(rx_frame));
+    received = true;
   }
+  NVIC_ENABLE_IRQ(nvicIrq);
+  if ( received ) mbCallbacks((FLEXCAN_MAILBOX)rx_frame.mb, rx_frame);
   NVIC_DISABLE_IRQ(nvicIrq);
   if ( txBuffer.size() ) {
     CAN_message_t frame;
