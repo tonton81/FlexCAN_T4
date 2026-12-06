@@ -310,8 +310,8 @@ typedef enum CAN_DEV_TABLE {
 class CANListener {
   public:
     CANListener () { callbacksActive = 0; }
-    virtual bool frameHandler (CAN_message_t &frame, int mailbox, uint8_t controller) { return false; }
-    virtual void txHandler (int mailbox, uint8_t controller) {;} /* unused in Collin's library */
+    virtual bool frameHandler (CAN_message_t &/*frame*/, int /*mailbox*/, uint8_t /*controller*/) { return false; }
+    virtual void txHandler (int /*mailbox*/, uint8_t /*controller*/) {;} /* unused in Collin's library */
     void attachMBHandler (uint64_t mailBox) { callbacksActive |= (1UL << mailBox); }
     void detachMBHandler (uint64_t mailBox) { callbacksActive &= ~(1UL << mailBox); }
     void attachGeneralHandler (void) { generalCallbackActive = 1; }
@@ -361,7 +361,7 @@ FCTPFD_CLASS class FlexCAN_T4FD : public FlexCAN_T4_Base {
     int read(CANFD_message_t &msg);
     int readMB(CANFD_message_t &msg);
     int write(const CANFD_message_t &msg); /* use any available mailbox for transmitting */
-    int write(const CAN_message_t &msg) { return 0; } /* to satisfy base class for external pointers */
+    int write(const CAN_message_t &/*msg*/) { return 0; } /* to satisfy base class for external pointers */
     int write(FLEXCAN_MAILBOX mb_num, const CANFD_message_t &msg); /* use a single mailbox for transmitting */
     bool setMB(const FLEXCAN_MAILBOX &mb_num, const FLEXCAN_RXTX &mb_rx_tx, const FLEXCAN_IDE &ide = STD);
     uint8_t setRegions(uint8_t size); /* 8, 16, 32 or 64 bytes */
@@ -411,7 +411,7 @@ FCTPFD_CLASS class FlexCAN_T4FD : public FlexCAN_T4_Base {
     uint8_t max_mailboxes();
     uint64_t readIMASK() { return (((uint64_t)FLEXCANb_IMASK2(_bus) << 32) | FLEXCANb_IMASK1(_bus)); }
     void frame_distribution(CANFD_message_t &msg);
-    void setBaudRate(uint32_t baud = 1000000, FLEXCAN_RXTX listen_only = TX) { ; } // unused, CAN2.0 only (needed for base class existance)
+    void setBaudRate(uint32_t /*baud*/ = 1000000, FLEXCAN_RXTX /*listen_only*/ = TX) { ; } // unused, CAN2.0 only (needed for base class existance)
     void setClock(FLEXCAN_CLOCK clock = CLK_24MHz);
     uint32_t getClock();
     void softReset();
@@ -437,8 +437,8 @@ FCTP_CLASS class FlexCAN_T4 : public FlexCAN_T4_Base {
   public:
     FlexCAN_T4();
     CANListener *listener[SIZE_LISTENERS];
-    bool attachObj (CANListener *listener);
-    bool detachObj (CANListener *listener);
+    bool attachObj (CANListener *obj);
+    bool detachObj (CANListener *obj);
     bool isFD() { return 0; }
     void begin();
     uint32_t getBaudRate() { return currentBitrate; }
@@ -481,7 +481,7 @@ FCTP_CLASS class FlexCAN_T4 : public FlexCAN_T4_Base {
     bool setMBFilter(FLEXCAN_MAILBOX mb_num, uint32_t id1, uint32_t id2, uint32_t id3, uint32_t id4, uint32_t id5); /* input 5 ID's to be filtered */
     bool setMBFilterRange(FLEXCAN_MAILBOX mb_num, uint32_t id1, uint32_t id2); /* filter a range of ids */
     int write(const CAN_message_t &msg); /* use any available mailbox for transmitting */
-    int write(const CANFD_message_t &msg) { return 0; } /* to satisfy base class for external pointers */
+    int write(const CANFD_message_t &/*msg*/) { return 0; } /* to satisfy base class for external pointers */
     int write(FLEXCAN_MAILBOX mb_num, const CAN_message_t &msg); /* use a single mailbox for transmitting */
     uint64_t events();
     uint8_t setRFFN(FLEXCAN_RFFN_TABLE rffn = RFFN_8); /* Number Of Rx FIFO Filters (0 == 8 filters, 1 == 16 filters, etc.. */
@@ -531,12 +531,12 @@ FCTP_CLASS class FlexCAN_T4 : public FlexCAN_T4_Base {
 #endif
     volatile uint32_t fifo_filter_table[32][6];
     volatile uint32_t mb_filter_table[64][6];
-    volatile bool fifo_filter_match(uint32_t id);
+    bool fifo_filter_match(uint32_t id);
     volatile bool isEventsUsed = 0;
-    volatile void frame_distribution(CAN_message_t &msg);
+    void frame_distribution(CAN_message_t &msg);
     void filter_store(FLEXCAN_FILTER_TABLE type, FLEXCAN_MAILBOX mb_num, uint32_t id_count, uint32_t id1, uint32_t id2, uint32_t id3, uint32_t id4, uint32_t id5);
     void fifo_filter_store(FLEXCAN_FILTER_TABLE type, uint8_t filter, uint32_t id_count, uint32_t id1, uint32_t id2, uint32_t id3, uint32_t id4, uint32_t id5);
-    volatile bool filter_match(FLEXCAN_MAILBOX mb_num, uint32_t id);
+    bool filter_match(FLEXCAN_MAILBOX mb_num, uint32_t id);
     volatile bool distribution = 0;
     uint8_t getNumMailBoxes() { return FLEXCANb_MAXMB_SIZE(_bus); }
     uint8_t mailboxOffset();
